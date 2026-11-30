@@ -52,7 +52,7 @@ def get_field(name):
 def wants_json():
     return request.is_json
 
-# ---------------- LIVE EVENTS ----------------
+# ---------------- LIVE EVENTS - NewsAPI ONLY ----------------
 
 def fetch_news(keyword):
     """Live news / events - NewsAPI ONLY. Good for Uganda news + world events."""
