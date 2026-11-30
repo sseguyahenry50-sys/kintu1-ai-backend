@@ -8,8 +8,7 @@ CORS(app)
 # Keys - set these in Render > Environment, NEVER in Kodular
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.0-flash")
-TICKETMASTER_API_KEY = os.environ.get("TICKETMASTER_API_KEY", "")
-NEWS_API_KEY = os.environ.get("NEWS_API_KEY", "")  # optional, from newsapi.org - free
+NEWS_API_KEY = os.environ.get("NEWS_API_KEY", "")  # from newsapi.org - free, this is the ONLY live source
 
 KINTU_SYSTEM = """
 You are Kintu AI, a Ugandan AI chatbot. Open source AI made in Uganda.
@@ -55,66 +54,65 @@ def wants_json():
 
 # ---------------- LIVE EVENTS ----------------
 
-def fetch_ticketmaster(keyword):
-    """Concerts, shows, big sports - Ticketmaster Discovery API"""
-    events = []
-    if not TICKETMASTER_API_KEY:
-        return events
-    try:
-        url = f"https://app.ticketmaster.com/discovery/v2/events.json?apikey={TICKETMASTER_API_KEY}&keyword={urllib.parse.quote(keyword)}&size=10&sort=date,asc"
-        r = requests.get(url, timeout=15)
-        data = r.json()
-        for e in data.get("_embedded", {}).get("events", []):
-            venue = e.get("_embedded", {}).get("venues", [{}])[0]
-            events.append({
-                "source": "Ticketmaster",
-                "name": e.get("name"),
-                "date": e.get("dates", {}).get("start", {}).get("localDate"),
-                "time": e.get("dates", {}).get("start", {}).get("localTime"),
-                "venue": venue.get("name"),
-                "city": venue.get("city", {}).get("name"),
-                "country": venue.get("country", {}).get("name"),
-                "url": e.get("url")
-            })
-    except:
-        pass
-    return events
-
 def fetch_news(keyword):
-    """Live news - NewsAPI, good for Uganda news + events"""
+    """Live news / events - NewsAPI ONLY. Good for Uganda news + world events."""
     articles = []
     if not NEWS_API_KEY:
         return articles
-    try:
-        url = f"https://newsapi.org/v2/everything?q={urllib.parse.quote(keyword)}&sortBy=publishedAt&pageSize=5&apiKey={NEWS_API_KEY}"
-        r = requests.get(url, timeout=15)
-        data = r.json()
-        for a in data.get("articles", []):
-            articles.append({
-                "source": "News",
-                "name": a.get("title"),
-                "date": (a.get("publishedAt") or "")[:10],
-                "venue": a.get("source", {}).get("name"),
-                "city": "",
-                "country": "",
-                "url": a.get("url")
-            })
-    except:
-        pass
+    # Clean keyword - NewsAPI works better with short keywords, not full sentences
+    # e.g. "Any concert in Kampala this weekend?" -> "Kampala concert"
+    clean = keyword
+    for phrase in ["any ", "what ", "is ", "are ", "there ", " happening", " today", " tonight", " this weekend", " tomorrow", "?", "in ", "leero", "kiriwo"]:
+        clean = clean.replace(phrase, " ")
+    clean = " ".join(clean.split()).strip()
+    if len(clean) < 2:
+        clean = "Kampala"
+    if len(clean) > 80:
+        clean = clean[:80]
+
+    # Try 2 NewsAPI calls: 1) everything (search) 2) top-headlines (latest)
+    urls = [
+        f"https://newsapi.org/v2/everything?q={urllib.parse.quote(clean)}&sortBy=publishedAt&pageSize=10&language=en&apiKey={NEWS_API_KEY}",
+        f"https://newsapi.org/v2/top-headlines?q={urllib.parse.quote(clean)}&pageSize=5&apiKey={NEWS_API_KEY}",
+    ]
+    seen = set()
+    for url in urls:
+        try:
+            r = requests.get(url, timeout=15)
+            data = r.json()
+            if data.get("status") != "ok":
+                continue
+            for a in data.get("articles", []):
+                title = a.get("title") or ""
+                if not title or title in seen or title == "[Removed]":
+                    continue
+                seen.add(title)
+                articles.append({
+                    "source": "NewsAPI",
+                    "name": title,
+                    "description": (a.get("description") or "")[:200],
+                    "date": (a.get("publishedAt") or "")[:10],
+                    "venue": (a.get("source") or {}).get("name"),
+                    "city": "",
+                    "country": "",
+                    "url": a.get("url")
+                })
+        except:
+            continue
     return articles
 
 def get_live_data(keyword):
-    """Combine all live sources into one list + text for Gemini"""
-    all_events = []
-    all_events += fetch_ticketmaster(keyword)
-    all_events += fetch_news(keyword)
-
+    """NewsAPI only - returns list + text for Gemini"""
+    all_events = fetch_news(keyword)
     if not all_events:
-        text = "No live events found in Ticketmaster / News for this keyword."
+        if not NEWS_API_KEY:
+            text = "No NEWS_API_KEY set in Render. Add NEWS_API_KEY in Render Environment."
+        else:
+            text = "No live news / events found in NewsAPI for this keyword."
     else:
         lines = []
         for ev in all_events:
-            lines.append(f"- {ev['name']} | Date: {ev['date']} {ev.get('time') or ''} | Venue: {ev.get('venue') or ''} {ev.get('city') or ''} {ev.get('country') or ''} | Source: {ev['source']} | Link: {ev.get('url') or ''}")
+            lines.append(f"- {ev['name']} | Date: {ev['date']} | Source: {ev.get('venue') or 'NewsAPI'} | Desc: {ev.get('description') or ''} | Link: {ev.get('url') or ''}")
         text = "\n".join(lines)
     return all_events, text
 
