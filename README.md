@@ -1,45 +1,233 @@
-Kintu AI backend for Render
-This is a small Flask backend for the Kintu AI Kodular app. It has 3 endpoints: /chat, /generate-image and /describe-image.
+# Kintu AI Backend
+Kintu AI is an intelligent AI assistant designed for Ugandan
+and international users.
 
-It accepts a message at POST /chat as either form data (message=...) or JSON ({"message":"..."}) and returns the assistant reply as plain text, suitable for Kodular Web1.GotText using responseContent.
+It supports natural Ugandan Luganda, English and mixed
+Luganda-English conversations.
 
-It accepts a prompt at POST /generate-image as either form data (prompt=...) or JSON ({"prompt":"..."}) and returns the image URL as plain text.
+## Features
 
-It accepts an image at POST /describe-image as either form data (image=... base64) or JSON ({"image":"..."}) and returns the description as plain text.
+- AI conversations powered by Groq.
+- Photo understanding powered by Groq Vision.
+- AI image generation powered by Pollinations.
+- Live news and events powered by NewsAPI.
+- Image uploads up to 10 MB.
+- Luganda and English language support.
+- Flask REST API.
+- Render cloud deployment.
 
-Language Rule
-Kintu AI is a general chatbot, not a receptionist.
+## AI Services
 
-If asked in English, it answers in English only. UK English: colour, favourite, organise.
-If asked in Luganda, it answers in Luganda only. Pure, deep, correct Luganda, not broken Luganda.
-If asked in both / mixed Luganda + English, it answers in both, same mix as the user.
-Deploy on Render
-Upload these four files (app.py, requirements.txt, README.md, LICENSE) to a GitHub repository.
-In Render, choose New + → Web Service and connect that repository.
-Use these settings:
-Runtime: Python
-Build command: pip install -r requirements.txt
-Start command: gunicorn app:app
-In the Render service's Environment settings, add GEMINI_API_KEY with your own secret API key from Google AI Studio: https://aistudio.google.com. Optionally add GEMINI_MODEL (default: gemini-2.0-flash). Never put the API key in Kodular blocks or the app.
-Deploy. Render will assign a real service URL, for example https://your-service-name.onrender.com.
-In Kodular, set Web1.Url to the real URL plus /chat, e.g. https://your-service-name.onrender.com/chat.
-Kodular request
-For /chat
-For a form-encoded request, use Web1.BuildRequestData with a list containing the pair message → TxtMessage.Text, then pass the result to Web1.PostText. This backend accepts that format. In Web1.GotText, if responseCode = 200, set your reply label's Text to responseContent.
+| Feature | Provider |
+|---|---|
+| Chat | Groq |
+| Photo understanding | Groq Vision |
+| Image generation | Pollinations |
+| Live news | NewsAPI |
 
-For a JSON request, set Web1.RequestHeaders to Content-Type: application/json and pass {"message":"..."} to Web1.PostText. The backend will return JSON {"reply":"..."} if you send JSON.
+## API Endpoints
 
-For /generate-image
-For a form-encoded request, use Web1.BuildRequestData with the pair prompt → TxtMessage.Text, then Web1.PostText. The backend returns the image URL as plain text. Set Image_Result.Picture to responseContent.
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/` | GET | Backend status |
+| `/health` | GET | Service health |
+| `/chat` | POST | AI conversations |
+| `/describe-image` | POST | Understand uploaded photos |
+| `/generate-image` | POST | Generate images |
+| `/live-events` | GET/POST | Retrieve live news |
 
-For a JSON request, send {"prompt":"..."}. The backend will return JSON {"image_url":"..."}.
+## Requirements
 
-Image generation uses Pollinations (free, no key).
+- Python 3.10 or newer
+- Flask
+- Requests
+- Flask-CORS
+- Gunicorn
+- Groq API key
+- Pollinations API key
+- Optional NewsAPI key
 
-For /describe-image
-Send form data with image = base64 string of the photo, and question = your question (can be empty). The backend returns the description as plain text. Set your reply label's Text to responseContent.
+## Environment Variables
 
-For a JSON request, send {"image":"...base64...", "question":"..."}. The backend will return JSON {"description":"..."}.
+Configure these in Render:
 
-Check deployment
-Open the service root URL in a browser. It should return JSON with status: ok. This only checks that the service is running; chat also requires a valid API key and available model access.
+- `GROQ_API_KEY`
+- `POLLINATIONS_API_KEY`
+- `NEWS_API_KEY`
+- `GROQ_CHAT_MODEL`
+- `GROQ_VISION_MODEL`
+- `POLLINATIONS_IMAGE_MODEL`
+- `LOG_LEVEL`
+
+Never publish secret API keys in this repository.
+
+## Installation
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Run Locally
+
+```bash
+python app.py
+```
+
+## Deployment
+
+Kintu AI is designed to run on Render.
+
+Connect this GitHub repository to a Render Web Service.
+
+Recommended start command:
+
+```bash
+gunicorn app:app
+```
+
+## Language Support
+
+Kintu AI automatically adapts to the user's language:
+
+- Luganda questions receive Luganda answers.
+- English questions receive English answers.
+- Mixed questions receive naturally mixed answers.
+
+## Project
+
+Name: Kintu AI
+
+Backend: Python Flask
+
+Hosting: Render
+
+Source Code: GitHub
+
+## Security
+
+- Keep API keys private.
+- Store secrets in Render environment variables.
+- Never commit secret keys to GitHub.
+
+## Copyright
+
+Kintu AI
+# Kintu AI Backend
+
+Kintu AI is an intelligent AI assistant designed for Ugandan
+and international users.
+
+It supports natural Ugandan Luganda, English and mixed
+Luganda-English conversations.
+
+## Features
+
+- AI conversations powered by Groq.
+- Photo understanding powered by Groq Vision.
+- AI image generation powered by Pollinations.
+- Live news and events powered by NewsAPI.
+- Image uploads up to 10 MB.
+- Luganda and English language support.
+- Flask REST API.
+- Render cloud deployment.
+
+## AI Services
+
+| Feature | Provider |
+|---|---|
+| Chat | Groq |
+| Photo understanding | Groq Vision |
+| Image generation | Pollinations |
+| Live news | NewsAPI |
+
+## API Endpoints
+
+| Endpoint | Method | Purpose |
+|---|---|---|
+| `/` | GET | Backend status |
+| `/health` | GET | Service health |
+| `/chat` | POST | AI conversations |
+| `/describe-image` | POST | Understand uploaded photos |
+| `/generate-image` | POST | Generate images |
+| `/live-events` | GET/POST | Retrieve live news |
+
+## Requirements
+
+- Python 3.10 or newer
+- Flask
+- Requests
+- Flask-CORS
+- Gunicorn
+- Groq API key
+- Pollinations API key
+- Optional NewsAPI key
+
+## Environment Variables
+
+Configure these in Render:
+
+- `GROQ_API_KEY`
+- `POLLINATIONS_API_KEY`
+- `NEWS_API_KEY`
+- `GROQ_CHAT_MODEL`
+- `GROQ_VISION_MODEL`
+- `POLLINATIONS_IMAGE_MODEL`
+- `LOG_LEVEL`
+
+Never publish secret API keys in this repository.
+
+## Installation
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+## Run Locally
+
+```bash
+python app.py
+```
+
+## Deployment
+
+Kintu AI is designed to run on Render.
+
+Connect this GitHub repository to a Render Web Service.
+
+Recommended start command:
+
+```bash
+gunicorn app:app
+```
+
+## Language Support
+
+Kintu AI automatically adapts to the user's language:
+
+- Luganda questions receive Luganda answers.
+- English questions receive English answers.
+- Mixed questions receive naturally mixed answers.
+
+## Project
+
+Name: Kintu AI
+
+Backend: Python Flask
+
+Hosting: Render
+
+Source Code: GitHub
+
+## Security
+
+- Keep API keys private.
+- Store secrets in Render environment variables.
+- Never commit secret keys to GitHub.
+
+## Copyright
+
+Kintu AI
